@@ -8,8 +8,12 @@ class ChainNode
 public:
 	T data;
 	ChainNode<T>* link;
-	ChainNode(const T& data = T(), ChainNode<T>* link = 0)
-		: data(data), link(link) {}
+
+	ChainNode(T data = T())
+	{
+		this->data = data;
+		link = 0;
+	}
 };
 
 template<class T>
@@ -17,21 +21,27 @@ class ChainIterator
 {
 private:
 	ChainNode<T>* current;
+
 public:
-	ChainIterator(ChainNode<T>* current = 0) : current(current) {}
-	T& operator*() const { return current->data; }
+	ChainIterator(ChainNode<T>* p = 0)
+	{
+		current = p;
+	}
+
+	T& operator*()
+	{
+		return current->data;
+	}
+
 	ChainIterator<T>& operator++()
 	{
 		current = current->link;
 		return *this;
 	}
-	bool operator!=(const ChainIterator<T>& right) const
+
+	bool operator!=(const ChainIterator<T>& x) const
 	{
-		return current != right.current;
-	}
-	bool operator==(const ChainIterator<T>& right) const
-	{
-		return current == right.current;
+		return current != x.current;
 	}
 };
 
@@ -40,6 +50,7 @@ class Chain
 {
 private:
 	ChainNode<T>* header;
+
 public:
 	typedef ChainIterator<T> iterator;
 
@@ -53,6 +64,7 @@ public:
 	{
 		header = new ChainNode<T>;
 		header->link = header;
+
 		for (iterator it = x.Begin(); it != x.End(); ++it)
 			InsertBack(*it);
 	}
@@ -74,15 +86,24 @@ public:
 		return *this;
 	}
 
-	iterator Begin() const { return iterator(header->link); }
-	iterator End() const { return iterator(header); }
-
-	void InsertBack(const T& value)
+	iterator Begin() const
 	{
-		ChainNode<T>* newNode = new ChainNode<T>(value);
+		return iterator(header->link);
+	}
+
+	iterator End() const
+	{
+		return iterator(header);
+	}
+
+	void InsertBack(const T& data)
+	{
+		ChainNode<T>* newNode = new ChainNode<T>(data);
 		ChainNode<T>* current = header;
+
 		while (current->link != header)
 			current = current->link;
+
 		newNode->link = header;
 		current->link = newNode;
 	}
@@ -90,32 +111,33 @@ public:
 	void Clear()
 	{
 		ChainNode<T>* current = header->link;
+
 		while (current != header)
 		{
 			ChainNode<T>* next = current->link;
 			delete current;
 			current = next;
 		}
+
 		header->link = header;
 	}
-};
-
-template<class T>
-struct Term
-{
-	T coef;
-	int exp;
-	Term(T coef = 0, int exp = 0) : coef(coef), exp(exp) {}
 };
 
 template<class T>
 class Polynomial;
 
 template<class T>
-istream& operator>>(istream& in, Polynomial<T>& x);
+struct Term
+{
+	T coef;
+	int exp;
 
-template<class T>
-ostream& operator<<(ostream& out, const Polynomial<T>& x);
+	Term(T coef = 0, int exp = 0)
+	{
+		this->coef = coef;
+		this->exp = exp;
+	}
+};
 
 template<class T>
 class Polynomial
@@ -123,88 +145,111 @@ class Polynomial
 private:
 	Chain<Term<T>> terms;
 
-	void AddTerm(T coef, int exp)
+	void NewTerm(T coef, int exp)
 	{
 		if (coef == 0)
 			return;
 
 		Chain<Term<T>> result;
-		bool added = false;
+		bool found = false;
+
 		for (typename Chain<Term<T>>::iterator it = terms.Begin();
 			it != terms.End(); ++it)
 		{
-			if (!added && exp > (*it).exp)
+			if (!found && exp > (*it).exp)
 			{
 				result.InsertBack(Term<T>(coef, exp));
-				added = true;
+				found = true;
 			}
+
 			if ((*it).exp == exp)
 			{
-				coef += (*it).coef;
+				coef = coef + (*it).coef;
 				if (coef != 0)
 					result.InsertBack(Term<T>(coef, exp));
-				added = true;
+				found = true;
 			}
 			else
 				result.InsertBack(*it);
 		}
-		if (!added && coef != 0)
+
+		if (!found)
 			result.InsertBack(Term<T>(coef, exp));
+
 		terms = result;
 	}
 
 public:
 	Polynomial() {}
-	Polynomial(const Polynomial<T>& a) : terms(a.terms) {}
 
-	const Polynomial<T>& operator=(const Polynomial<T>& a)
+	Polynomial(const Polynomial<T>& x)
 	{
-		if (this != &a)
-			terms = a.terms;
+		terms = x.terms;
+	}
+
+	const Polynomial<T>& operator=(const Polynomial<T>& x)
+	{
+		if (this != &x)
+			terms = x.terms;
 		return *this;
 	}
 
 	~Polynomial() {}
 
-	friend istream& operator>> <T>(istream& in, Polynomial<T>& x);
-	friend ostream& operator<< <T>(ostream& out, const Polynomial<T>& x);
+	template<class U>
+	friend istream& operator>>(istream& in, Polynomial<U>& x);
+
+	template<class U>
+	friend ostream& operator<<(ostream& out, const Polynomial<U>& x);
 
 	Polynomial<T> operator+(const Polynomial<T>& b) const
 	{
 		Polynomial<T> result(*this);
+
 		for (typename Chain<Term<T>>::iterator it = b.terms.Begin();
 			it != b.terms.End(); ++it)
-			result.AddTerm((*it).coef, (*it).exp);
+			result.NewTerm((*it).coef, (*it).exp);
+
 		return result;
 	}
 
 	Polynomial<T> operator-(const Polynomial<T>& b) const
 	{
 		Polynomial<T> result(*this);
+
 		for (typename Chain<Term<T>>::iterator it = b.terms.Begin();
 			it != b.terms.End(); ++it)
-			result.AddTerm(-(*it).coef, (*it).exp);
+			result.NewTerm(-(*it).coef, (*it).exp);
+
 		return result;
 	}
 
 	Polynomial<T> operator*(const Polynomial<T>& b) const
 	{
 		Polynomial<T> result;
-		for (typename Chain<Term<T>>::iterator it1 = terms.Begin();
-			it1 != terms.End(); ++it1)
-			for (typename Chain<Term<T>>::iterator it2 = b.terms.Begin();
-				it2 != b.terms.End(); ++it2)
-				result.AddTerm((*it1).coef * (*it2).coef,
-					(*it1).exp + (*it2).exp);
+
+		for (typename Chain<Term<T>>::iterator i = terms.Begin();
+			i != terms.End(); ++i)
+		{
+			for (typename Chain<Term<T>>::iterator j = b.terms.Begin();
+				j != b.terms.End(); ++j)
+			{
+				result.NewTerm((*i).coef * (*j).coef,
+					(*i).exp + (*j).exp);
+			}
+		}
+
 		return result;
 	}
 
 	float Evaluate(float x) const
 	{
 		float result = 0;
+
 		for (typename Chain<Term<T>>::iterator it = terms.Begin();
 			it != terms.End(); ++it)
 			result += (*it).coef * pow(x, (*it).exp);
+
 		return result;
 	}
 };
@@ -215,13 +260,15 @@ istream& operator>>(istream& in, Polynomial<T>& x)
 	int n;
 	in >> n;
 	x.terms.Clear();
+
 	for (int i = 0; i < n; i++)
 	{
 		T coef;
 		int exp;
 		in >> coef >> exp;
-		x.AddTerm(coef, exp);
+		x.NewTerm(coef, exp);
 	}
+
 	return in;
 }
 
@@ -229,18 +276,23 @@ template<class T>
 ostream& operator<<(ostream& out, const Polynomial<T>& x)
 {
 	bool first = true;
+
 	for (typename Chain<Term<T>>::iterator it = x.terms.Begin();
 		it != x.terms.End(); ++it)
 	{
 		if (!first && (*it).coef > 0)
 			out << "+";
+
 		out << (*it).coef;
 		if ((*it).exp != 0)
 			out << "x^" << (*it).exp;
+
 		first = false;
 	}
+
 	if (first)
 		out << "0";
+
 	return out;
 }
 
@@ -305,5 +357,6 @@ int main()
 			cout << "請重新輸入！" << endl;
 		}
 	}
+
 	return 0;
 }
