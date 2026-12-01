@@ -363,11 +363,6 @@ A * B = 12x^3+23x^2+14x^1+5
 A(2) = 17
 B(2) = 13
 ```
-### 編譯與執行指令
-```shell
-$ g++ -std=c++17 Homework3.cpp -o Homework3
-$ ./Homework3
-```
 ## 申論及開發報告
 這次使用循環鏈結串列，是因為不需要像陣列一樣先決定資料大小。header node 可以讓空串列和一般串列使用相同的方式處理。
 這次比較需要注意的是，循環串列的最後不是空指標，而是連回 header。ChainIterator 可以使用 Begin 和 End 走訪節點，因此 Polynomial 不需要直接處理節點的連結。
