@@ -17,65 +17,54 @@
 #include<iostream>
 #include<cmath>
 using namespace std;
-
 template<class T>
 class ChainNode
 {
 public:
 	T data;
 	ChainNode<T>* link;
-
 	ChainNode(T data = T())
 	{
 		this->data = data;
 		link = 0;
 	}
 };
-
 template<class T>
 class ChainIterator
 {
 private:
 	ChainNode<T>* current;
-
 public:
 	ChainIterator(ChainNode<T>* p = 0)
 	{
 		current = p;
 	}
-
 	T& operator*()
 	{
 		return current->data;
 	}
-
 	ChainIterator<T>& operator++()
 	{
 		current = current->link;
 		return *this;
 	}
-
 	bool operator!=(const ChainIterator<T>& x) const
 	{
 		return current != x.current;
 	}
 };
-
 template<class T>
 class Chain
 {
 private:
 	ChainNode<T>* header;
-
 public:
 	typedef ChainIterator<T> iterator;
-
 	Chain()
 	{
 		header = new ChainNode<T>;
 		header->link = header;
 	}
-
 	Chain(const Chain<T>& x)
 	{
 		header = new ChainNode<T>;
@@ -84,13 +73,11 @@ public:
 		for (iterator it = x.Begin(); it != x.End(); ++it)
 			InsertBack(*it);
 	}
-
 	~Chain()
 	{
 		Clear();
 		delete header;
 	}
-
 	Chain<T>& operator=(const Chain<T>& x)
 	{
 		if (this != &x)
@@ -101,74 +88,59 @@ public:
 		}
 		return *this;
 	}
-
 	iterator Begin() const
 	{
 		return iterator(header->link);
 	}
-
 	iterator End() const
 	{
 		return iterator(header);
 	}
-
 	void InsertBack(const T& data)
 	{
 		ChainNode<T>* newNode = new ChainNode<T>(data);
 		ChainNode<T>* current = header;
-
 		while (current->link != header)
 			current = current->link;
-
 		newNode->link = header;
 		current->link = newNode;
 	}
-
 	void Clear()
 	{
 		ChainNode<T>* current = header->link;
-
 		while (current != header)
 		{
 			ChainNode<T>* next = current->link;
 			delete current;
 			current = next;
 		}
-
 		header->link = header;
 	}
 };
-
 template<class T>
 class Polynomial;
-
 template<class T>
 struct Term
 {
 	T coef;
 	int exp;
-
 	Term(T coef = 0, int exp = 0)
 	{
 		this->coef = coef;
 		this->exp = exp;
 	}
 };
-
 template<class T>
 class Polynomial
 {
 private:
 	Chain<Term<T>> terms;
-
 	void NewTerm(T coef, int exp)
 	{
 		if (coef == 0)
 			return;
-
 		Chain<Term<T>> result;
 		bool found = false;
-
 		for (typename Chain<Term<T>>::iterator it = terms.Begin();
 			it != terms.End(); ++it)
 		{
@@ -177,7 +149,6 @@ private:
 				result.InsertBack(Term<T>(coef, exp));
 				found = true;
 			}
-
 			if ((*it).exp == exp)
 			{
 				coef = coef + (*it).coef;
@@ -188,62 +159,46 @@ private:
 			else
 				result.InsertBack(*it);
 		}
-
 		if (!found)
 			result.InsertBack(Term<T>(coef, exp));
-
 		terms = result;
 	}
-
 public:
 	Polynomial() {}
-
 	Polynomial(const Polynomial<T>& x)
 	{
 		terms = x.terms;
 	}
-
 	const Polynomial<T>& operator=(const Polynomial<T>& x)
 	{
 		if (this != &x)
 			terms = x.terms;
 		return *this;
 	}
-
 	~Polynomial() {}
-
 	template<class U>
 	friend istream& operator>>(istream& in, Polynomial<U>& x);
-
 	template<class U>
 	friend ostream& operator<<(ostream& out, const Polynomial<U>& x);
-
 	Polynomial<T> operator+(const Polynomial<T>& b) const
 	{
 		Polynomial<T> result(*this);
-
 		for (typename Chain<Term<T>>::iterator it = b.terms.Begin();
 			it != b.terms.End(); ++it)
 			result.NewTerm((*it).coef, (*it).exp);
-
 		return result;
 	}
-
 	Polynomial<T> operator-(const Polynomial<T>& b) const
 	{
 		Polynomial<T> result(*this);
-
 		for (typename Chain<Term<T>>::iterator it = b.terms.Begin();
 			it != b.terms.End(); ++it)
 			result.NewTerm(-(*it).coef, (*it).exp);
-
 		return result;
 	}
-
 	Polynomial<T> operator*(const Polynomial<T>& b) const
 	{
 		Polynomial<T> result;
-
 		for (typename Chain<Term<T>>::iterator i = terms.Begin();
 			i != terms.End(); ++i)
 		{
@@ -254,29 +209,23 @@ public:
 					(*i).exp + (*j).exp);
 			}
 		}
-
 		return result;
 	}
-
 	float Evaluate(float x) const
 	{
 		float result = 0;
-
 		for (typename Chain<Term<T>>::iterator it = terms.Begin();
 			it != terms.End(); ++it)
 			result += (*it).coef * pow(x, (*it).exp);
-
 		return result;
 	}
 };
-
 template<class T>
 istream& operator>>(istream& in, Polynomial<T>& x)
 {
 	int n;
 	in >> n;
 	x.terms.Clear();
-
 	for (int i = 0; i < n; i++)
 	{
 		T coef;
@@ -284,45 +233,35 @@ istream& operator>>(istream& in, Polynomial<T>& x)
 		in >> coef >> exp;
 		x.NewTerm(coef, exp);
 	}
-
 	return in;
 }
-
 template<class T>
 ostream& operator<<(ostream& out, const Polynomial<T>& x)
 {
 	bool first = true;
-
 	for (typename Chain<Term<T>>::iterator it = x.terms.Begin();
 		it != x.terms.End(); ++it)
 	{
 		if (!first && (*it).coef > 0)
 			out << "+";
-
 		out << (*it).coef;
 		if ((*it).exp != 0)
 			out << "x^" << (*it).exp;
-
 		first = false;
 	}
-
 	if (first)
 		out << "0";
-
 	return out;
 }
-
 int main()
 {
 	Polynomial<float> a, b;
 	float x;
 	int choice;
-
 	cout << "A: ";
 	cin >> a;
 	cout << "B: ";
 	cin >> b;
-
 	while (true)
 	{
 		cout << "\n========== 選單 ==========" << endl;
@@ -335,13 +274,11 @@ int main()
 		cout << "0. 結束程式" << endl;
 		cout << "請選擇功能: ";
 		cin >> choice;
-
 		if (choice == 0)
 		{
 			cout << "程式結束。" << endl;
 			break;
 		}
-
 		switch (choice)
 		{
 		case 1:
@@ -373,10 +310,8 @@ int main()
 			cout << "請重新輸入！" << endl;
 		}
 	}
-
 	return 0;
 }
-
 ```
 ## 效能分析
 假設第一個多項式有 n 項，第二個多項式有 m 項。
