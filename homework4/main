@@ -1,0 +1,407 @@
+#include<iostream>
+using namespace std;
+
+class Matrix;
+
+class MatrixNode
+{
+	friend Matrix;
+	friend istream& operator>>(istream& in, Matrix& m);
+	friend ostream& operator<<(ostream& out, const Matrix& m);
+private:
+	int row;
+	int col;
+	int value;
+	MatrixNode* rowLink;
+	MatrixNode* colLink;
+
+	MatrixNode(int r = 0, int c = 0, int v = 0)
+	{
+		row = r;
+		col = c;
+		value = v;
+		rowLink = 0;
+		colLink = 0;
+	}
+};
+
+class Matrix
+{
+private:
+	MatrixNode* header;
+	MatrixNode** rowHead;
+	MatrixNode** colHead;
+	int rows;
+	int cols;
+	int terms;
+
+	void makeEmpty(int r, int c)
+	{
+		rows = r;
+		cols = c;
+		terms = 0;
+		header = new MatrixNode(rows, cols, terms);
+		rowHead = new MatrixNode*[rows];
+		colHead = new MatrixNode*[cols];
+
+		for (int i = 0; i < rows; i++)
+			rowHead[i] = 0;
+		for (int i = 0; i < cols; i++)
+			colHead[i] = 0;
+	}
+
+	void deleteNodes()
+	{
+		if (rowHead != 0)
+		{
+			for (int i = 0; i < rows; i++)
+			{
+				MatrixNode* current = rowHead[i];
+				while (current != 0)
+				{
+					MatrixNode* next = current->rowLink;
+					delete current;
+					current = next;
+				}
+			}
+		}
+		delete[] rowHead;
+		delete[] colHead;
+		delete header;
+	}
+
+	MatrixNode* find(int r, int c) const
+	{
+		MatrixNode* current = rowHead[r];
+		while (current != 0 && current->col <= c)
+		{
+			if (current->col == c)
+				return current;
+			current = current->rowLink;
+		}
+		return 0;
+	}
+
+	void insertNode(int r, int c, int v)
+	{
+		if (v == 0)
+			return;
+
+		MatrixNode* newNode = new MatrixNode(r, c, v);
+
+		if (rowHead[r] == 0 || rowHead[r]->col > c)
+		{
+			newNode->rowLink = rowHead[r];
+			rowHead[r] = newNode;
+		}
+		else
+		{
+			MatrixNode* current = rowHead[r];
+			while (current->rowLink != 0 && current->rowLink->col < c)
+				current = current->rowLink;
+			newNode->rowLink = current->rowLink;
+			current->rowLink = newNode;
+		}
+
+		if (colHead[c] == 0 || colHead[c]->row > r)
+		{
+			newNode->colLink = colHead[c];
+			colHead[c] = newNode;
+		}
+		else
+		{
+			MatrixNode* current = colHead[c];
+			while (current->colLink != 0 && current->colLink->row < r)
+				current = current->colLink;
+			newNode->colLink = current->colLink;
+			current->colLink = newNode;
+		}
+
+		terms++;
+		header->value = terms;
+	}
+
+	void removeNode(int r, int c)
+	{
+		MatrixNode* target = find(r, c);
+		if (target == 0)
+			return;
+
+		if (rowHead[r] == target)
+			rowHead[r] = target->rowLink;
+		else
+		{
+			MatrixNode* current = rowHead[r];
+			while (current->rowLink != target)
+				current = current->rowLink;
+			current->rowLink = target->rowLink;
+		}
+
+		if (colHead[c] == target)
+			colHead[c] = target->colLink;
+		else
+		{
+			MatrixNode* current = colHead[c];
+			while (current->colLink != target)
+				current = current->colLink;
+			current->colLink = target->colLink;
+		}
+
+		delete target;
+		terms--;
+		header->value = terms;
+	}
+
+	void addValue(int r, int c, int v)
+	{
+		MatrixNode* target = find(r, c);
+		if (target != 0)
+		{
+			target->value += v;
+			if (target->value == 0)
+				removeNode(r, c);
+		}
+		else
+			insertNode(r, c, v);
+	}
+
+public:
+	Matrix(int r = 0, int c = 0)
+	{
+		makeEmpty(r, c);
+	}
+
+	Matrix(const Matrix& m)
+	{
+		makeEmpty(m.rows, m.cols);
+		for (int i = 0; i < m.rows; i++)
+		{
+			MatrixNode* current = m.rowHead[i];
+			while (current != 0)
+			{
+				insertNode(current->row, current->col, current->value);
+				current = current->rowLink;
+			}
+		}
+	}
+
+	~Matrix()
+	{
+		deleteNodes();
+	}
+
+	Matrix& operator=(const Matrix& m)
+	{
+		if (this != &m)
+		{
+			deleteNodes();
+			makeEmpty(m.rows, m.cols);
+			for (int i = 0; i < m.rows; i++)
+			{
+				MatrixNode* current = m.rowHead[i];
+				while (current != 0)
+				{
+					insertNode(current->row, current->col, current->value);
+					current = current->rowLink;
+				}
+			}
+		}
+		return *this;
+	}
+
+	Matrix operator+(const Matrix& b) const
+	{
+		Matrix result(*this);
+		if (rows != b.rows || cols != b.cols)
+			return Matrix();
+
+		for (int i = 0; i < b.rows; i++)
+		{
+			MatrixNode* current = b.rowHead[i];
+			while (current != 0)
+			{
+				result.addValue(current->row, current->col, current->value);
+				current = current->rowLink;
+			}
+		}
+		return result;
+	}
+
+	Matrix operator-(const Matrix& b) const
+	{
+		Matrix result(*this);
+		if (rows != b.rows || cols != b.cols)
+			return Matrix();
+
+		for (int i = 0; i < b.rows; i++)
+		{
+			MatrixNode* current = b.rowHead[i];
+			while (current != 0)
+			{
+				result.addValue(current->row, current->col, -current->value);
+				current = current->rowLink;
+			}
+		}
+		return result;
+	}
+
+	Matrix operator*(const Matrix& b) const
+	{
+		if (cols != b.rows)
+			return Matrix();
+
+		Matrix result(rows, b.cols);
+		for (int i = 0; i < rows; i++)
+		{
+			MatrixNode* left = rowHead[i];
+			while (left != 0)
+			{
+				MatrixNode* right = b.colHead[left->col];
+				while (right != 0)
+				{
+					result.addValue(i, right->col,
+						left->value * right->value);
+					right = right->colLink;
+				}
+				left = left->rowLink;
+			}
+		}
+		return result;
+	}
+
+	Matrix Transpose() const
+	{
+		Matrix result(cols, rows);
+		for (int i = 0; i < rows; i++)
+		{
+			MatrixNode* current = rowHead[i];
+			while (current != 0)
+			{
+				result.insertNode(current->col, current->row, current->value);
+				current = current->rowLink;
+			}
+		}
+		return result;
+	}
+
+	bool SameSize(const Matrix& b) const
+	{
+		return rows == b.rows && cols == b.cols;
+	}
+
+	bool CanMultiply(const Matrix& b) const
+	{
+		return cols == b.rows;
+	}
+
+	friend istream& operator>>(istream& in, Matrix& m);
+	friend ostream& operator<<(ostream& out, const Matrix& m);
+};
+
+istream& operator>>(istream& in, Matrix& m)
+{
+	int r, c, n;
+	in >> r >> c >> n;
+	if (!in)
+		return in;
+
+	m.deleteNodes();
+	m.makeEmpty(r, c);
+
+	for (int i = 0; i < n; i++)
+	{
+		int row, col, value;
+		in >> row >> col >> value;
+		if (row >= 0 && row < r && col >= 0 && col < c)
+			m.addValue(row, col, value);
+	}
+	return in;
+}
+
+ostream& operator<<(ostream& out, const Matrix& m)
+{
+	out << m.rows << " " << m.cols << " " << m.terms << endl;
+	for (int i = 0; i < m.rows; i++)
+	{
+		MatrixNode* current = m.rowHead[i];
+		while (current != 0)
+		{
+			out << current->row << " " << current->col << " "
+				<< current->value << endl;
+			current = current->rowLink;
+		}
+	}
+	return out;
+}
+
+int main()
+{
+	Matrix a, b;
+	int choice;
+
+	cout << "輸入矩陣 A (列 欄 非零數量，接著輸入 row col value):" << endl;
+	cin >> a;
+	cout << "輸入矩陣 B (列 欄 非零數量，接著輸入 row col value):" << endl;
+	cin >> b;
+
+	while (true)
+	{
+		cout << "\n========== 選單 ==========" << endl;
+		cout << "1. 顯示 A" << endl;
+		cout << "2. 顯示 B" << endl;
+		cout << "3. 計算 A + B" << endl;
+		cout << "4. 計算 A - B" << endl;
+		cout << "5. 計算 A * B" << endl;
+		cout << "6. 顯示 A 的轉置" << endl;
+		cout << "7. 重新輸入 A、B" << endl;
+		cout << "0. 結束程式" << endl;
+		cout << "請選擇功能: ";
+		cin >> choice;
+
+		if (choice == 0)
+		{
+			cout << "程式結束。" << endl;
+			break;
+		}
+
+		switch (choice)
+		{
+		case 1:
+			cout << a;
+			break;
+		case 2:
+			cout << b;
+			break;
+		case 3:
+			if (!a.SameSize(b))
+				cout << "矩陣大小不符合。" << endl;
+			else
+				cout << a + b;
+			break;
+		case 4:
+			if (!a.SameSize(b))
+				cout << "矩陣大小不符合。" << endl;
+			else
+				cout << a - b;
+			break;
+		case 5:
+			if (!a.CanMultiply(b))
+				cout << "矩陣大小不符合。" << endl;
+			else
+				cout << a * b;
+			break;
+		case 6:
+			cout << a.Transpose();
+			break;
+		case 7:
+			cout << "重新輸入矩陣 A:" << endl;
+			cin >> a;
+			cout << "重新輸入矩陣 B:" << endl;
+			cin >> b;
+			break;
+		default:
+			cout << "請重新輸入！" << endl;
+		}
+	}
+	return 0;
+}
